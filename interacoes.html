@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Pesquisa e interações · MediAlert
+    </title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/interacoes.css">
+    <script src="js/interface.js" defer></script>
+    <script src="js/medicamentos.js" defer></script>
+    <script src="js/interacoes.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#principal">Saltar para o conteúdo</a>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="brand-mark" data-icon="pulse"></span>MediAlert
+        </div>
+        <div>
+          <p class="rail-label">Revisão de medicação</p>
+          <nav aria-label="Páginas do utente" id="nav">
+            <div>
+              <a href="index.html"><span data-icon="user"></span>Ficha do utente</a>
+            </div>
+            <div>
+              <a href="interacoes.html" aria-current="page"><span data-icon="alert"></span>Pesquisa e interações</a>
+            </div>
+            <div>
+              <a href="duplicados.html"><span data-icon="duplicate"></span>Medicamentos duplicados</a>
+            </div>
+          </nav>
+        </div>
+        <small>Protótipo académico</small>
+      </aside>
+      <div>
+        <header class="top">
+          <span class="crumb">Utentes / Pesquisa e interações</span><span class="demo">Dados fictícios</span>
+        </header>
+        <main class="wrap" id="principal" tabindex="-1">
+          <div class="patient">
+            <span class="avatar" aria-hidden="true">JD</span>
+            <div>
+              <strong>João Doe</strong>
+              <small class="muted">32 anos · Utente de demonstração</small>
+            </div>
+          </div>
+          <div id="view">
+            <div class="intro">
+              <h1>Pesquisa e interações</h1>
+              <p class="subtitle">Simule a introdução de medicamentos e reveja as interações.</p>
+            </div>
+            <div class="sim-bar">
+              <div>
+                <strong>Simulação</strong>
+                <p>As alterações aplicam-se apenas à análise.</p>
+                <p id="sim-status" role="status"></p>
+                <p id="ficha-context" hidden></p>
+              </div>
+              <div class="history-actions" aria-label="Ações da simulação">
+                <button class="btn" data-history="undo">Desfazer</button><button class="btn" data-history="redo">Refazer</button>
+                <button class="btn" data-reset>Repor medicação da ficha</button>
+              </div>
+            </div>
+            <div class="grid work-grid">
+              <div class="work-stack">
+                <section class="panel current-panel" aria-labelledby="current-title">
+                  <div class="panel-head">
+                    <div>
+                      <h2 id="current-title">Medicação já prescrita</h2>
+                      <small>Da ficha do utente</small>
+                    </div>
+                    <span class="badge origin-current" id="current-count"></span>
+                  </div>
+                  <ul class="list" id="prescribed"></ul>
+                </section>
+                <section class="panel candidate-panel" aria-labelledby="test-title">
+                  <div class="panel-head">
+                    <div>
+                      <h2 id="test-title">Medicamentos a testar</h2>
+                      <small>Adições à simulação</small>
+                    </div>
+                    <span class="badge origin-test" id="test-count"></span>
+                  </div>
+                  <ul class="list" id="selection"></ul>
+                  <div class="mini-head">
+                    Adicionar à simulação
+                  </div>
+                  <div class="search">
+                    <div class="field-label">
+                      <label for="query">Pesquisar por medicamento ou princípio ativo</label>
+                      <kbd aria-hidden="true">/</kbd>
+                    </div>
+                    <input class="field" id="query" type="search" placeholder="Ex. paracetamol" autocomplete="off" aria-controls="matches" aria-describedby="search-status" aria-keyshortcuts="/">
+                    <p class="search-feedback" id="search-status" role="status"></p>
+                  </div>
+                  <ul class="list" id="matches"></ul>
+                </section>
+              </div>
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>Interações detetadas</h2>
+                  <div class="filter-label">
+                    <label for="severity">Gravidade</label>
+                    <select id="severity">
+                      <option>Todas</option>
+                      <option>Grave</option>
+                      <option>Moderada</option>
+                      <option>Leve</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="results-summary" id="results-summary" role="status"></p>
+                <div id="results"></div>
+              </section>
+            </div>
+            <details class="context">
+              <summary>Como usar a simulação</summary>
+              <p>Pesquise pelo nome ou princípio ativo e selecione «Testar». Pode retirar ou reincluir medicamentos na análise e repor a lista da ficha a qualquer momento.</p>
+              <p>
+                Prima <kbd>/</kbd> para ir para a pesquisa. Use o filtro de gravidade para reduzir a lista de resultados.
+              </p>
+            </details>
+          </div>
+          <footer class="foot">
+            Protótipo com ficha fictícia e cobertura parcial de interações. Gravidades ilustrativas. Consulte a fonte em cada resultado.
+          </footer>
+        </main>
+      </div>
+    </div>
+    <dialog id="confirm-removal" class="confirm-removal" aria-labelledby="removal-title" aria-describedby="removal-detail">
+      <h2 id="removal-title">
+      </h2>
+      <p id="removal-detail"></p>
+      <form method="dialog">
+        <button class="btn" value="cancel" autofocus>Cancelar</button>
+        <button class="btn primary" value="remove">Retirar da simulação</button>
+      </form>
+    </dialog>
+  </body>
+</html>

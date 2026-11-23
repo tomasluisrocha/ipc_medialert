@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Medicamentos duplicados · MediAlert
+    </title>
+    <link rel="stylesheet" href="css/base.css">
+    <script src="js/interface.js" defer></script>
+    <script src="js/medicamentos.js" defer></script>
+    <script src="js/duplicados.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#principal">Saltar para o conteúdo</a>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="brand-mark" data-icon="pulse"></span>MediAlert
+        </div>
+        <div>
+          <p class="rail-label">Revisão de medicação</p>
+          <nav aria-label="Páginas do utente" id="nav">
+            <div>
+              <a href="index.html"><span data-icon="user"></span>Ficha do utente</a>
+            </div>
+            <div>
+              <a href="interacoes.html"><span data-icon="alert"></span>Pesquisa e interações</a>
+            </div>
+            <div>
+              <a href="duplicados.html" aria-current="page"><span data-icon="duplicate"></span>Medicamentos duplicados</a>
+            </div>
+          </nav>
+        </div>
+        <small>Protótipo académico</small>
+      </aside>
+      <div>
+        <header class="top">
+          <span class="crumb">Utentes / Medicamentos duplicados</span><span class="demo">Dados fictícios</span>
+        </header>
+        <main class="wrap" id="principal" tabindex="-1">
+          <div class="patient">
+            <span class="avatar" aria-hidden="true">JD</span>
+            <div>
+              <strong>João Doe</strong>
+              <small class="muted">32 anos · Utente de demonstração</small>
+            </div>
+          </div>
+          <div id="view">
+            <div class="intro">
+              <h1>Medicamentos duplicados</h1>
+              <p class="subtitle">Reveja os medicamentos da ficha que partilham o mesmo princípio ativo.</p>
+            </div>
+            <div id="duplicate-groups"></div>
+            <a class="btn" href="index.html">Voltar à ficha</a>
+            <details class="context">
+              <summary>Porque aparece uma possível duplicação?</summary>
+              <p>O alerta assinala prescrições da ficha que têm o mesmo princípio ativo. Compare os medicamentos, as dosagens e a origem de cada prescrição.</p>
+            </details>
+          </div>
+          <footer class="foot">
+            Protótipo com ficha fictícia e cobertura parcial de interações. Gravidades ilustrativas. Consulte a fonte em cada resultado.
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

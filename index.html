@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Ficha do utente · MediAlert
+    </title>
+    <link rel="stylesheet" href="css/base.css">
+    <script src="js/interface.js" defer></script>
+    <script src="js/medicamentos.js" defer></script>
+    <script src="js/ficha.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#principal">Saltar para o conteúdo</a>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="brand-mark" data-icon="pulse"></span>MediAlert
+        </div>
+        <div>
+          <p class="rail-label">Revisão de medicação</p>
+          <nav aria-label="Páginas do utente" id="nav">
+            <div>
+              <a href="index.html" aria-current="page"><span data-icon="user"></span>Ficha do utente</a>
+            </div>
+            <div>
+              <a href="interacoes.html"><span data-icon="alert"></span>Pesquisa e interações</a>
+            </div>
+            <div>
+              <a href="duplicados.html"><span data-icon="duplicate"></span>Medicamentos duplicados</a>
+            </div>
+          </nav>
+        </div>
+        <small>Protótipo académico</small>
+      </aside>
+      <div>
+        <header class="top">
+          <span class="crumb">Utentes / Ficha do utente</span><span class="demo">Dados fictícios</span>
+        </header>
+        <main class="wrap" id="principal" tabindex="-1">
+          <div class="patient">
+            <span class="avatar" aria-hidden="true">JD</span>
+            <div>
+              <strong>João Doe</strong>
+              <small class="muted">32 anos · Utente de demonstração</small>
+            </div>
+          </div>
+          <div>
+            <div class="intro">
+              <h1>Ficha do utente</h1>
+              <p class="subtitle">Consulte a medicação atual e os alertas detetados na ficha.</p>
+            </div>
+            <div id="view"></div>
+          </div>
+          <footer class="foot">
+            Protótipo com ficha fictícia e cobertura parcial de interações. Gravidades ilustrativas. Consulte a fonte em cada resultado.
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
