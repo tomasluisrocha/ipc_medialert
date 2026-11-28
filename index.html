@@ -1,63 +1,294 @@
 <!doctype html>
 <html lang="pt-PT">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>
-      Ficha do utente · MediAlert
-    </title>
-    <link rel="stylesheet" href="css/base.css">
-    <script src="js/interface.js" defer></script>
-    <script src="js/medicamentos.js" defer></script>
-    <script src="js/ficha.js" defer></script>
-  </head>
-  <body>
-    <a class="skip" href="#principal">Saltar para o conteúdo</a>
-    <div class="shell">
-      <aside class="rail">
-        <div class="brand">
-          <span class="brand-mark" data-icon="pulse"></span>MediAlert
-        </div>
-        <div>
-          <p class="rail-label">Revisão de medicação</p>
-          <nav aria-label="Páginas do utente" id="nav">
-            <div>
-              <a href="index.html" aria-current="page"><span data-icon="user"></span>Ficha do utente</a>
-            </div>
-            <div>
-              <a href="interacoes.html"><span data-icon="alert"></span>Pesquisa e interações</a>
-            </div>
-            <div>
-              <a href="duplicados.html"><span data-icon="duplicate"></span>Medicamentos duplicados</a>
-            </div>
-          </nav>
-        </div>
-        <small>Protótipo académico</small>
-      </aside>
-      <div>
-        <header class="top">
-          <span class="crumb">Utentes / Ficha do utente</span><span class="demo">Dados fictícios</span>
-        </header>
-        <main class="wrap" id="principal" tabindex="-1">
-          <div class="patient">
-            <span class="avatar" aria-hidden="true">JD</span>
-            <div>
-              <strong>João Doe</strong>
-              <small class="muted">32 anos · Utente de demonstração</small>
-            </div>
-          </div>
-          <div>
-            <div class="intro">
-              <h1>Ficha do utente</h1>
-              <p class="subtitle">Consulte a medicação atual e os alertas detetados na ficha.</p>
-            </div>
-            <div id="view"></div>
-          </div>
-          <footer class="foot">
-            Protótipo com ficha fictícia e cobertura parcial de interações. Gravidades ilustrativas. Consulte a fonte em cada resultado.
-          </footer>
-        </main>
-      </div>
-    </div>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediAlert — Protótipo de alta fidelidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F4F7F8;color:#13232A;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7FB3BF;outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px}
+.muted{color:#4D626A}
+.card{background:#fff;border:1px solid #D9E2E5;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.main-col{flex:999 1 560px;min-width:0}
+.side-col{flex:1 1 300px;min-width:0}
+h2{margin:0;font-size:16px}
+h3.lbl{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#4D626A}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;border:1px solid}
+button.pill{min-height:32px}
+.G{background:#FDECEC;color:#A11B1B;border-color:#F3B8B8}
+.M{background:#FFF3E0;color:#8F4500;border-color:#F5C98A}
+.L{background:#EAF2FB;color:#1D4F91;border-color:#B8D0EE}
+.D{background:#FFF6D6;color:#6B4E00;border-color:#EED58A}
+.N{background:#F1F4F5;color:#2B3C43;border-color:#C9D5D9}
+.btn{background:#2F6B78;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
+.btn2{background:#fff;color:#1F4F5A;border:1px solid #2F6B78;border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
+.empty{background:#fff;border:1px dashed #B9C8CD;border-radius:10px;padding:28px;text-align:center;color:#2E6B3A;font-weight:600}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{padding:10px 20px;font-weight:600;text-align:left;color:#4D626A;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td{padding:12px 20px;vertical-align:top;border-top:1px solid #EEF2F3}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:14px 16px 11px;font-weight:600;font-size:15px;color:#4D626A;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tab.on{border-bottom-color:#2F6B78;color:#1F4F5A}
+.count{border-radius:999px;padding:1px 8px;font-size:12px;background:#E3EAEC;color:#13232A}
+.count.hot{background:#A11B1B;color:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#13232A;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 24px rgba(0,0,0,.2);max-width:90vw}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- Ícones ----------
+const svg = (inner, size = 14, w = 2.2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON = {
+  G: '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  M: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  L: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  D: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+};
+
+// ---------- Dados (fictícios) ----------
+const Mk = (id, nome, sub, dose, pos, subst, classe, grupo) => ({ id, nome, sub, dose, pos, subst, classe, grupo });
+const C = {
+  varf: Mk('varf', 'Varfarina', 'Varfine®', '5 mg', '1 comp. por dia, ao jantar', 'varfarina', 'anticoagulante', 'varfarina'),
+  ibu: Mk('ibu', 'Ibuprofeno', 'Genérico', '400 mg', '1 comp. de 8/8 h, se dor', 'ibuprofeno', 'aine', 'aine'),
+  aas: Mk('aas', 'Ácido acetilsalicílico', 'Aspirina GR®', '100 mg', '1 comp. por dia, ao almoço', 'aas', 'antiagregante', 'aas'),
+  benu: Mk('benu', 'Ben-u-ron®', 'Paracetamol', '1000 mg', '1 comp. de 8/8 h, se dor', 'paracetamol', 'analgesico', 'paracetamol'),
+  parag: Mk('parag', 'Paracetamol', 'Genérico', '500 mg', '2 comp. de 6/6 h, se febre', 'paracetamol', 'analgesico', 'paracetamol'),
+  omep: Mk('omep', 'Omeprazol', 'Genérico', '20 mg', '1 cáps. por dia, em jejum', 'omeprazol', 'ibp', 'ibp'),
+  sinva: Mk('sinva', 'Sinvastatina', 'Genérico', '40 mg', '1 comp. ao deitar', 'sinvastatina', 'estatina', 'estatina'),
+  clari: Mk('clari', 'Claritromicina', 'Genérico', '500 mg', '1 comp. de 12/12 h, durante 7 dias', 'claritromicina', 'macrolido', 'macrolido'),
+  azitro: Mk('azitro', 'Azitromicina', 'Genérico', '500 mg', '1 comp. por dia, durante 3 dias', 'azitromicina', 'macrolido', 'macrolido'),
+  prava: Mk('prava', 'Pravastatina', 'Genérico', '40 mg', '1 comp. ao deitar', 'pravastatina', 'estatina', 'estatina'),
+  nap: Mk('nap', 'Naproxeno', 'Genérico', '500 mg', '1 comp. de 12/12 h, se dor', 'naproxeno', 'aine', 'aine'),
+  panto: Mk('panto', 'Pantoprazol', 'Genérico', '20 mg', '1 comp. por dia, em jejum', 'pantoprazol', 'ibp', 'ibp'),
+  metro: Mk('metro', 'Metronidazol', 'Genérico', '500 mg', '1 comp. de 8/8 h, durante 7 dias', 'metronidazol', 'antibiotico', 'metronidazol'),
+  trama: Mk('trama', 'Tramadol', 'Genérico', '50 mg', '1 cáps. de 8/8 h, se dor', 'tramadol', 'opioide', 'tramadol')
+};
+const R = [
+  { id: 'r1', a: 'varfarina', b: 'aine', sev: 'G', titulo: 'Risco hemorrágico aumentado',
+    mec: 'Os AINE inibem a agregação plaquetária e lesam a mucosa gastrointestinal, somando-se ao efeito anticoagulante da varfarina.',
+    cons: ['Hemorragia gastrointestinal', 'Hemorragias graves noutros locais', 'Possível aumento do INR'],
+    rec: 'Evitar a associação. Para analgesia, preferir paracetamol (até 2 g/dia). Se o AINE for indispensável: menor dose, menor duração, associar IBP e vigiar o INR e sinais de hemorragia.',
+    alts: [{ texto: 'Retirar o AINE e manter o paracetamol para a dor', remove: 'aine' }] },
+  { id: 'r2', a: 'varfarina', b: 'aas', sev: 'G', titulo: 'Risco hemorrágico aumentado (anticoagulante + antiagregante)',
+    mec: 'Efeito aditivo: a varfarina reduz a coagulação e o AAS inibe de forma irreversível a agregação plaquetária.',
+    cons: ['Hemorragia major, incluindo intracraniana', 'Hemorragia gastrointestinal'],
+    rec: 'Confirmar se existe indicação formal para a associação (ex.: stent ou síndrome coronária aguda recente). Sem indicação, suspender o AAS. Se mantida, associar IBP e reavaliar com regularidade.',
+    alts: [{ texto: 'Suspender o AAS (sem indicação formal registada)', remove: 'aas' }] },
+  { id: 'r3', a: 'sinvastatina', b: 'claritromicina', sev: 'G', titulo: 'Contraindicado: risco de miopatia e rabdomiólise',
+    mec: 'A claritromicina inibe fortemente o CYP3A4 e aumenta muito a concentração de sinvastatina no sangue.',
+    cons: ['Dores e fraqueza muscular (miopatia)', 'Rabdomiólise', 'Lesão renal aguda'],
+    rec: 'Não associar. Suspender a sinvastatina durante o antibiótico ou escolher um antibiótico sem esta interação.',
+    alts: [{ texto: 'Substituir a claritromicina por azitromicina', remove: 'claritromicina', add: 'azitro' }, { texto: 'Substituir a sinvastatina por pravastatina', remove: 'sinvastatina', add: 'prava' }] },
+  { id: 'r4', a: 'varfarina', b: 'metronidazol', sev: 'G', titulo: 'Aumento marcado do efeito anticoagulante',
+    mec: 'O metronidazol inibe o metabolismo da varfarina no fígado (CYP2C9).',
+    cons: ['Aumento marcado do INR', 'Hemorragia'],
+    rec: 'Evitar. Se for indispensável, reduzir a dose de varfarina e controlar o INR com frequência durante e após o tratamento.',
+    alts: [], nota: 'Sem alternativa direta nesta receita: depende da indicação do antibiótico.' },
+  { id: 'r5', a: 'aine', b: 'aas', sev: 'M', titulo: 'Menor efeito antiagregante do AAS e risco gastrointestinal',
+    mec: 'O AINE compete com o AAS pelo mesmo local de ligação nas plaquetas, reduzindo o seu efeito protetor; os efeitos gastrointestinais somam-se.',
+    cons: ['Menor proteção cardiovascular', 'Úlcera e hemorragia digestiva'],
+    rec: 'Evitar o uso regular em conjunto. Se necessário, tomar o AAS pelo menos 30 minutos antes do AINE ou 8 horas depois.',
+    alts: [{ texto: 'Retirar o AINE e usar paracetamol para a dor', remove: 'aine' }] },
+  { id: 'r6', a: 'varfarina', b: 'claritromicina', sev: 'M', titulo: 'Aumento do efeito anticoagulante',
+    mec: 'A claritromicina reduz o metabolismo hepático da varfarina.',
+    cons: ['Aumento do INR', 'Risco hemorrágico'],
+    rec: 'Controlar o INR 3 a 5 dias após iniciar o antibiótico e ajustar a dose de varfarina se necessário.',
+    alts: [{ texto: 'Substituir a claritromicina por azitromicina', remove: 'claritromicina', add: 'azitro' }] },
+  { id: 'r7', a: 'varfarina', b: 'tramadol', sev: 'M', titulo: 'Aumento do efeito anticoagulante',
+    mec: 'Mecanismo não totalmente esclarecido; foram descritos aumentos do INR com tramadol.',
+    cons: ['Aumento do INR', 'Risco hemorrágico'],
+    rec: 'Vigiar o INR ao iniciar ou suspender o tramadol.',
+    alts: [], nota: 'Para dor ligeira a moderada, o paracetamol é a primeira opção.' },
+  { id: 'r8', a: 'varfarina', b: 'paracetamol', sev: 'L', titulo: 'Possível aumento do INR com uso regular',
+    mec: 'O uso regular de paracetamol (mais de 2 g/dia durante vários dias) pode potenciar o efeito da varfarina.',
+    cons: ['Ligeiro aumento do INR'],
+    rec: 'O uso pontual é seguro. Em uso regular, limitar a 2 g/dia e vigiar o INR.',
+    alts: [], nota: 'Não é necessária alternativa: o paracetamol é o analgésico preferido em utentes hipocoagulados.' },
+  { id: 'r9', a: 'varfarina', b: 'omeprazol', sev: 'L', titulo: 'Possível aumento do INR',
+    mec: 'O omeprazol pode reduzir o metabolismo de parte da varfarina (CYP2C19).',
+    cons: ['Ligeiro aumento do INR'],
+    rec: 'Associação geralmente aceitável e útil para proteção gástrica. Vigiar o INR ao iniciar ou suspender o omeprazol.',
+    alts: [{ texto: 'Substituir o omeprazol por pantoprazol (menor interação)', remove: 'omeprazol', add: 'panto' }] },
+  { id: 'r10', a: 'varfarina', b: 'azitromicina', sev: 'L', titulo: 'Possível aumento do INR',
+    mec: 'Foram descritos casos isolados de aumento do INR com azitromicina.',
+    cons: ['Ligeiro aumento do INR'],
+    rec: 'Vigiar o INR durante e logo após o tratamento.',
+    alts: [] }
+];
+const GL = { paracetamol: 'Paracetamol', aine: 'Anti-inflamatórios não esteroides (AINE)', ibp: 'Inibidores da bomba de protões', estatina: 'Estatinas', macrolido: 'Macrólidos' };
+const DM = { paracetamol: 'Dois medicamentos com a mesma substância ativa. Tomados em conjunto, podem ultrapassar a dose máxima de paracetamol (4 g/dia) e causar lesão hepática. Manter apenas um e ajustar a posologia.' };
+const NEC = [
+  { k: 'aine', need: ['paracetamol', 'varfarina'], motivo: 'A dor já está coberta pelo paracetamol, e o AINE aumenta o risco hemorrágico numa utente hipocoagulada.' },
+  { k: 'aas', need: ['varfarina'], motivo: 'Não há indicação registada para juntar um antiagregante ao anticoagulante (ex.: stent ou síndrome coronária recente). Na fibrilhação auricular, a varfarina isolada é geralmente suficiente.' }
+];
+const SEV = { G: { label: 'Grave', rank: 0 }, M: { label: 'Moderada', rank: 1 }, L: { label: 'Ligeira', rank: 2 } };
+
+// ---------- Estado ----------
+let S = { tab: 'utente', meds: ['varf', 'ibu', 'aas', 'benu', 'parag', 'omep', 'sinva', 'clari'], open: null, filter: 'todas', medFilter: null, query: '', toast: null, canUndo: false, prev: null, kept: [] };
+let timer;
+function set(patch) { S = Object.assign({}, S, patch); render(); }
+function flash(patch, msg, undoable) {
+  clearTimeout(timer);
+  set(Object.assign({}, patch, { toast: msg, canUndo: !!undoable }));
+  timer = setTimeout(() => set({ toast: null }), 6000);
+}
+function setMeds(next, msg, extra) { flash(Object.assign({ prev: S.meds, meds: next, open: null }, extra || {}), msg, true); }
+
+// ---------- Utilitários ----------
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const has = (m, k) => m.subst === k || m.classe === k;
+const names = list => list.map(m => m.nome).join(', ');
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+let H = [];
+const on = fn => { H.push(fn); return `data-h="${H.length - 1}"`; };
+
+// ---------- Cálculo ----------
+function compute() {
+  const meds = S.meds.map(id => C[id]);
+  const present = k => meds.some(m => has(m, k));
+  const removeKey = k => setMeds(S.meds.filter(id => !has(C[id], k)), names(meds.filter(m => has(m, k))) + ' retirado da receita');
+  const removeId = id => setMeds(S.meds.filter(x => x !== id), C[id].nome + ' retirado da receita');
+  const replace = (k, add) => {
+    const gone = meds.filter(m => has(m, k));
+    const next = S.meds.filter(id => !has(C[id], k));
+    if (!next.includes(add)) next.push(add);
+    setMeds(next, names(gone) + ' substituído por ' + C[add].nome);
+  };
+  const inter = [];
+  R.forEach(r => {
+    const a = meds.filter(m => has(m, r.a)), b = meds.filter(m => has(m, r.b));
+    if (a.length && b.length) inter.push(Object.assign({}, r, SEV[r.sev], { ids: a.concat(b).map(m => m.id), par: names(a) + ' + ' + names(b) }));
+  });
+  inter.sort((x, y) => x.rank - y.rank);
+  const cnt = k => inter.filter(i => i.sev === k).length;
+  const medFilter = S.meds.includes(S.medFilter) ? S.medFilter : null;
+  const groups = {};
+  meds.forEach(m => (groups[m.grupo] = groups[m.grupo] || []).push(m));
+  const dups = Object.keys(groups).filter(g => groups[g].length > 1).map(g => {
+    const list = groups[g];
+    return { label: GL[g] || list[0].nome, tipo: list.every(m => m.subst === list[0].subst) ? 'Mesma substância ativa' : 'Mesma classe terapêutica',
+      msg: DM[g] || 'Dois medicamentos da mesma classe, com efeito semelhante. Normalmente basta um, e a associação soma efeitos adversos.', items: list };
+  });
+  const nec = [];
+  NEC.forEach(n => { if (n.need.every(present)) meds.filter(m => has(m, n.k) && !S.kept.includes(m.id)).forEach(m => nec.push(Object.assign({}, m, { motivo: n.motivo }))); });
+  return { meds, inter, cG: cnt('G'), cM: cnt('M'), cL: cnt('L'), medFilter, dups, nec, removeKey, removeId, replace,
+    dupIds: [].concat(...dups.map(d => d.items.map(m => m.id))), necIds: nec.map(n => n.id) };
+}
+
+// ---------- Vistas ----------
+function viewUtente(d) {
+  const rows = d.meds.map(m => {
+    const mine = d.inter.filter(i => i.ids.includes(m.id));
+    const worst = mine.length ? mine[0].sev : null;
+    const isDup = d.dupIds.includes(m.id), isNec = d.necIds.includes(m.id);
+    const goInter = on(() => set({ tab: 'inter', medFilter: m.id, filter: 'todas', open: mine.length === 1 ? mine[0].id : null }));
+    let alerts = '';
+    if (worst) alerts += `<button class="pill ${worst}" ${goInter} aria-label="Ver interações de ${esc(m.nome)}">${svg(ICON[worst])}${SEV[worst].label}</button>`;
+    if (isDup) alerts += `<button class="pill D" ${on(() => set({ tab: 'dup' }))}>${svg(ICON.D)}Duplicado</button>`;
+    if (isNec) alerts += `<button class="pill N" ${on(() => set({ tab: 'dup' }))}>Rever necessidade</button>`;
+    if (!alerts) alerts = '<span style="color:#2E6B3A;font-size:12px;font-weight:600">Sem alertas</span>';
+    return `<tr><td><div style="font-weight:600">${esc(m.nome)} ${esc(m.dose)}</div><div class="muted" style="font-size:12px">${esc(m.sub)}</div></td><td style="color:#2B3C43">${esc(m.pos)}</td><td><div style="display:flex;flex-wrap:wrap;gap:6px">${alerts}</div></td></tr>`;
+  }).join('');
+  const banner = d.cG ? `<div role="alert" class="G" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;border:1px solid #F3B8B8;border-radius:10px;padding:14px 16px;margin-bottom:20px">${svg(ICON.G, 24, 2)}<div style="flex:1 1 300px"><strong style="font-size:15px">${d.cG === 1 ? '1 interação grave nesta receita' : d.cG + ' interações graves nesta receita'}</strong><div style="color:#7A1717;font-size:13px">Reveja-as antes de emitir a receita.</div></div><button ${on(() => set({ tab: 'inter', filter: 'G', medFilter: null, open: null }))} style="background:#A11B1B;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px">Rever interações graves</button></div>` : '';
+  return `${banner}<div class="row">
+<section class="card main-col"><div style="padding:16px 20px;border-bottom:1px solid #E3EAEC;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Medicamentos receitados</h2><span class="muted" style="font-size:13px">${plural(d.meds.length, 'medicamento', 'medicamentos')} · Receita n.º 2026/48113</span></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Medicamento</th><th>Posologia</th><th>Alertas</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+<aside class="side-col" style="display:flex;flex-direction:column;gap:16px">
+<section class="card" style="padding:16px 20px"><h2 style="margin-bottom:12px">Dados clínicos</h2><dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px"><dt class="muted">Alergias</dt><dd style="margin:0;color:#A11B1B;font-weight:600">Penicilinas</dd><dt class="muted">Peso</dt><dd style="margin:0">64 kg</dd><dt class="muted">TFGe</dt><dd style="margin:0">58 mL/min/1,73 m²</dd><dt class="muted">Último INR</dt><dd style="margin:0">2,6 (12/11/2026)</dd></dl></section>
+<section class="card" style="padding:16px 20px"><h2 style="margin-bottom:12px">Problemas ativos</h2><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px"><li>Fibrilhação auricular (hipocoagulada)</li><li>Dislipidemia</li><li>Osteoartrose dos joelhos</li><li>Pneumonia adquirida na comunidade (em tratamento)</li></ul></section>
+<section class="card" style="padding:16px 20px;font-size:13px"><h2 style="margin-bottom:10px">Legenda</h2><p style="margin:0 0 6px"><strong style="color:#A11B1B">Grave</strong> — evitar a associação.</p><p style="margin:0 0 6px"><strong style="color:#8F4500">Moderada</strong> — usar com vigilância.</p><p style="margin:0 0 6px"><strong style="color:#1D4F91">Ligeira</strong> — geralmente aceitável.</p><p style="margin:0"><strong style="color:#6B4E00">Duplicado</strong> — mesma substância ou classe.</p></section>
+</aside></div>`;
+}
+
+function viewInter(d) {
+  const list = d.meds.map(m => {
+    const f = d.medFilter === m.id;
+    return `<li style="display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:8px;background:${f ? '#E6F1F3' : 'transparent'}"><button ${on(() => set({ medFilter: f ? null : m.id, open: null }))} aria-pressed="${f}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:9px 0;color:#13232A"><span style="font-weight:600">${esc(m.nome)}</span> <span class="muted" style="font-size:12px">${esc(m.dose)}</span></button><button ${on(() => d.removeId(m.id))} aria-label="Remover ${esc(m.nome)} da receita" style="background:none;border:0;color:#2F6B78;text-decoration:underline;font-size:13px;padding:8px 4px;min-height:36px">remover</button></li>`;
+  }).join('');
+  const q = norm(S.query.trim());
+  const results = q ? Object.values(C).filter(m => !S.meds.includes(m.id) && norm(m.nome + ' ' + m.sub + ' ' + m.subst).includes(q)) : [];
+  let res = '';
+  if (results.length) res = `<ul style="list-style:none;margin:8px 0 0;padding:0;border:1px solid #D9E2E5;border-radius:8px;overflow:hidden">${results.map(m => `<li style="border-top:1px solid #EEF2F3"><button ${on(() => setMeds(S.meds.concat(m.id), m.nome + ' adicionado à receita', { query: '' }))} style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:0;padding:10px 12px;text-align:left;color:#13232A;min-height:44px"><span><strong>${esc(m.nome)}</strong> ${esc(m.dose)}</span><span style="color:#2F6B78;font-weight:600;font-size:13px">+ Adicionar</span></button></li>`).join('')}</ul>`;
+  else if (q) res = `<p class="muted" style="margin:8px 0 0;font-size:13px">Sem resultados para “${esc(S.query)}”.</p>`;
+  else res = '<p class="muted" style="margin:8px 0 0;font-size:12px">Experimente: naproxeno, metronidazol, tramadol.</p>';
+
+  const chip = (id, label, n) => {
+    const act = S.filter === id;
+    const col = { G: ['#A11B1B', '#F3B8B8'], M: ['#8F4500', '#F5C98A'], L: ['#1D4F91', '#B8D0EE'], todas: ['#1F4F5A', '#B9C8CD'] }[id];
+    return `<button ${on(() => set({ filter: id, open: null }))} aria-pressed="${act}" style="border:1px solid ${col[1]};background:${act ? col[0] : '#fff'};color:${act ? '#fff' : col[0]};border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;min-height:40px">${label} (${n})</button>`;
+  };
+  const shown = d.inter.filter(i => (S.filter === 'todas' || i.sev === S.filter) && (!d.medFilter || i.ids.includes(d.medFilter)));
+  const cards = shown.map(i => {
+    const open = S.open === i.id;
+    const alts = i.alts.map(al => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #D9E2E5;border-radius:8px"><span>${esc(al.texto)}</span><button class="btn" ${on(() => (al.add ? d.replace(al.remove, al.add) : d.removeKey(al.remove)))}>${al.add ? 'Substituir' : 'Retirar'}</button></div>`).join('');
+    const det = open ? `<div style="border-top:1px solid #E3EAEC;padding:16px 18px 18px;display:flex;flex-wrap:wrap;gap:16px 24px">
+<div style="flex:1 1 260px;min-width:0"><h3 class="lbl">Mecanismo</h3><p style="margin:0">${esc(i.mec)}</p></div>
+<div style="flex:1 1 260px;min-width:0"><h3 class="lbl">Consequências clínicas</h3><ul style="margin:0;padding-left:18px">${i.cons.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
+<div style="flex:1 1 100%;background:#F1F6F7;border-radius:8px;padding:12px 14px"><h3 class="lbl" style="color:#1F4F5A">Recomendação de atuação</h3><p style="margin:0">${esc(i.rec)}</p></div>
+<div style="flex:1 1 100%"><h3 class="lbl" style="margin-bottom:8px">Alternativas terapêuticas</h3><div style="display:flex;flex-direction:column;gap:8px">${alts}${i.nota ? `<p class="muted" style="margin:0">${esc(i.nota)}</p>` : ''}${!alts && !i.nota ? '<p class="muted" style="margin:0">Sem alternativa necessária.</p>' : ''}</div></div></div>` : '';
+    const bd = { G: '#F3B8B8', M: '#F5C98A', L: '#B8D0EE' }[i.sev];
+    return `<article style="background:#fff;border:1px solid ${bd};border-radius:10px;overflow:hidden"><button ${on(() => set({ open: open ? null : i.id }))} aria-expanded="${open}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;border:0;text-align:left;color:#13232A"><span class="pill ${i.sev}" style="padding:3px 10px;white-space:nowrap">${svg(ICON[i.sev])}${i.label}</span><span style="flex:1;min-width:0"><strong style="display:block;font-size:15px">${esc(i.par)}</strong><span class="muted" style="font-size:13px">${esc(i.titulo)}</span></span><span style="color:#2F6B78;font-size:13px;font-weight:600;white-space:nowrap">${open ? 'Fechar ▲' : 'Ver detalhes ▼'}</span></button>${det}</article>`;
+  }).join('');
+  const sevWord = { G: 'graves', M: 'moderadas', L: 'ligeiras' };
+  const empty = `<div class="empty">Sem interações ${S.filter !== 'todas' ? sevWord[S.filter] + ' ' : ''}${d.medFilter ? 'para ' + esc(C[d.medFilter].nome) + '.' : 'nesta receita.'}</div>`;
+  return `<div class="row">
+<aside class="card side-col" style="padding:16px"><h2 style="margin-bottom:4px">Receita atual</h2><p class="muted" style="margin:0 0 12px;font-size:13px">Clique num medicamento para ver só as suas interações.</p>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px">${list}</ul>
+<label for="pesq" style="display:block;margin:16px 0 6px;font-weight:600;font-size:13px">Adicionar medicamento</label>
+<div style="position:relative"><span style="position:absolute;left:13px;top:13px;color:#4D626A">${svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>', 16, 2)}</span><input id="pesq" type="search" value="${esc(S.query)}" placeholder="Nome ou substância ativa" autocomplete="off" style="width:100%;padding:10px 12px 10px 36px;border:1px solid #B9C8CD;border-radius:999px;font:inherit;min-height:44px;color:#13232A"></div>${res}</aside>
+<section class="main-col" style="display:flex;flex-direction:column;gap:12px">
+<div role="group" aria-label="Filtrar por gravidade" style="display:flex;flex-wrap:wrap;gap:8px">${chip('todas', 'Todas', d.inter.length)}${chip('G', 'Graves', d.cG)}${chip('M', 'Moderadas', d.cM)}${chip('L', 'Ligeiras', d.cL)}</div>
+${d.medFilter ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#2B3C43">A mostrar interações de <strong>${esc(C[d.medFilter].nome)}</strong><button ${on(() => set({ medFilter: null }))} style="background:#E6F1F3;color:#1F4F5A;border:1px solid #BFD8DD;border-radius:999px;padding:4px 12px;font-weight:600;font-size:12px;min-height:30px">Mostrar todas ✕</button></div>` : ''}
+${cards || empty}</section></div>`;
+}
+
+function viewDup(d) {
+  const dups = d.dups.map(g => `<article style="border:1px solid #D9C98E;border-radius:12px;overflow:hidden;background:#FFF6D6"><div style="background:#E9EDEE;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">${svg(ICON.M, 18, 2)}<h3 style="margin:0;font-size:15px">${esc(g.label)}</h3><span style="background:#fff;border:1px solid #C9D5D9;border-radius:999px;padding:1px 10px;font-size:12px;color:#2B3C43">${g.tipo}</span></div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><p style="margin:0;color:#4A3A00">${esc(g.msg)}</p>${g.items.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #EED58A;border-radius:8px;padding:10px 12px"><div><strong>${esc(m.nome)} ${esc(m.dose)}</strong><div class="muted" style="font-size:12px">${esc(m.pos)}</div></div><button class="btn2" ${on(() => d.removeId(m.id))}>Retirar da receita</button></div>`).join('')}</div></article>`).join('');
+  const nec = d.nec.map(m => `<article class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><strong style="font-size:15px">${esc(m.nome)} ${esc(m.dose)}</strong><p style="margin:0;color:#2B3C43;font-size:13px">${esc(m.motivo)}</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" ${on(() => d.removeId(m.id))}>Retirar da receita</button><button class="btn2" style="border-color:#B9C8CD" ${on(() => flash({ kept: S.kept.concat(m.id) }, 'Indicação de ' + m.nome + ' confirmada', false))}>Manter (indicação confirmada)</button></div></article>`).join('');
+  return `<div class="row" style="gap:24px">
+<section class="main-col"><h2 style="font-size:18px;margin-bottom:4px">Medicamentos duplicados</h2><p class="muted" style="margin:0 0 16px">Mesma substância ativa ou mesma classe terapêutica na receita.</p><div style="display:flex;flex-direction:column;gap:16px">${dups || '<div class="empty">Sem medicamentos duplicados nesta receita.</div>'}</div></section>
+<section style="flex:1 1 320px;min-width:0"><h2 style="font-size:18px;margin-bottom:4px">Potencialmente desnecessários</h2><p class="muted" style="margin:0 0 16px">Confirme a indicação face ao resto da receita.</p><div style="display:flex;flex-direction:column;gap:12px">${nec || '<div class="empty">Nada a rever.</div>'}</div></section></div>`;
+}
+
+// ---------- Render ----------
+function render() {
+  H = [];
+  const d = compute();
+  const searchFocused = document.activeElement && document.activeElement.id === 'pesq';
+  const caret = searchFocused ? document.activeElement.selectionStart : null;
+  const tab = (id, label, n, hot) => `<button class="tab${S.tab === id ? ' on' : ''}" ${on(() => set({ tab: id, open: null }))} aria-current="${S.tab === id ? 'page' : 'false'}">${label}${n ? `<span class="count${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`;
+  const sumPill = (cls, icon, txt) => `<span class="pill ${cls}" style="padding:4px 12px;font-size:13px">${svg(icon, 15)}${txt}</span>`;
+  const body = S.tab === 'utente' ? viewUtente(d) : S.tab === 'inter' ? viewInter(d) : viewDup(d);
+  document.getElementById('app').innerHTML = `
+<header style="background:#1F4F5A;color:#fff"><div class="wrap" style="padding-top:12px;padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<div style="display:flex;align-items:center;gap:10px">${svg('<path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/>', 26, 2)}<span style="font-size:20px;font-weight:700">MediAlert</span><span style="font-size:13px;color:#CFE3E8;padding-left:10px;border-left:1px solid #4F7C87">Verificação de receita</span></div>
+<div style="font-size:13px;color:#E6F0F2">Dr.ª Ana Ribeiro · USF Ribeira Nova</div></div></header>
+<section aria-label="Utente" style="background:#fff;border-bottom:1px solid #D9E2E5"><div class="wrap" style="padding-top:16px;padding-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px">
+<div style="display:flex;align-items:center;gap:14px;flex:1 1 320px"><div aria-hidden="true" style="width:48px;height:48px;border-radius:50%;background:#DCEBEE;color:#1F4F5A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">MF</div><div><div style="font-size:18px;font-weight:600">Maria Fernandes</div><div class="muted" style="font-size:13px">72 anos · Feminino · N.º utente 123 456 789 · Alergia: <strong style="color:#A11B1B">Penicilinas</strong></div></div></div>
+<div aria-label="Resumo de alertas" style="display:flex;flex-wrap:wrap;gap:8px">${sumPill('G', ICON.G, plural(d.cG, 'grave', 'graves'))}${sumPill('M', ICON.M, plural(d.cM, 'moderada', 'moderadas'))}${sumPill('L', ICON.L, plural(d.cL, 'ligeira', 'ligeiras'))}${sumPill('D', ICON.D, plural(d.dups.length, 'duplicado', 'duplicados'))}</div></div></section>
+<nav aria-label="Secções" style="background:#fff;border-bottom:1px solid #D9E2E5"><div class="wrap" style="display:flex;gap:4px;overflow-x:auto">${tab('utente', 'Utente', 0)}${tab('inter', 'Interações', d.inter.length, d.cG > 0)}${tab('dup', 'Duplicados', d.dups.length + d.nec.length)}</div></nav>
+<main class="wrap" style="padding-top:24px;padding-bottom:96px">${body}</main>
+<footer class="wrap muted" style="padding-bottom:32px;font-size:12px">Protótipo académico (IPC) · Dados fictícios · Não utilizar para decisões clínicas.</footer>
+${S.toast ? `<div class="toast" role="status"><span>${esc(S.toast)}</span>${S.canUndo && S.prev ? `<button ${on(() => flash({ meds: S.prev, prev: null, open: null }, 'Alteração anulada', false))} style="background:none;border:1px solid #6E8D96;color:#BFE3EA;border-radius:8px;padding:6px 12px;font-weight:600;min-height:36px">Anular</button>` : ''}</div>` : ''}`;
+  if (searchFocused) { const el = document.getElementById('pesq'); if (el) { el.focus(); el.setSelectionRange(caret, caret); } }
+}
+
+document.getElementById('app').addEventListener('click', e => {
+  const b = e.target.closest('[data-h]');
+  if (b) H[+b.dataset.h]();
+});
+document.getElementById('app').addEventListener('input', e => {
+  if (e.target.id === 'pesq') set({ query: e.target.value });
+});
+render();
+</script>
+</body>
 </html>
