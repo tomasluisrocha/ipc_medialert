@@ -86,6 +86,13 @@ const C = {
   amox: Mk('amox', 'Amoxicilina', 'Genérico', '1000 mg', '1 comp. de 8/8 h, durante 7 dias', 'amoxicilina', 'penicilina', 'penicilina', 'penicilinas'),
   amoxclav: Mk('amoxclav', 'Amoxicilina + Ácido clavulânico', 'Genérico', '875 mg + 125 mg', '1 comp. de 12/12 h, durante 7 dias', 'amoxicilina', 'penicilina', 'penicilina', 'penicilinas')
 };
+const DOSES = {
+  varf: ['1 mg', '2,5 mg', '5 mg'], ibu: ['200 mg', '400 mg', '600 mg'], aas: ['100 mg', '150 mg'],
+  benu: ['500 mg', '1000 mg'], parag: ['500 mg', '1000 mg'], omep: ['10 mg', '20 mg', '40 mg'],
+  sinva: ['10 mg', '20 mg', '40 mg'], clari: ['250 mg', '500 mg'], azitro: ['250 mg', '500 mg'],
+  prava: ['10 mg', '20 mg', '40 mg'], nap: ['250 mg', '500 mg'], panto: ['20 mg', '40 mg'],
+  metro: ['250 mg', '500 mg'], trama: ['50 mg', '100 mg']
+};
 const CLASSE_NOME = { anticoagulante: 'anticoagulante', aine: 'AINE anti-inflamatório', antiagregante: 'antiagregante plaquetário', analgesico: 'analgésico', ibp: 'IBP protetor gástrico', estatina: 'estatina colesterol', macrolido: 'macrólido antibiótico', antibiotico: 'antibiótico', opioide: 'opioide analgésico', penicilina: 'penicilina antibiótico' };
 const ALERGIA_UTENTE = 'penicilinas';
 const INICIAL = ['varf', 'ibu', 'aas', 'benu', 'parag', 'omep', 'sinva', 'clari'];
@@ -152,7 +159,8 @@ const NEC = [
 const SEV = { G: { label: 'Grave', rank: 0 }, M: { label: 'Moderada', rank: 1 }, L: { label: 'Ligeira', rank: 2 } };
 
 // ---------- Estado ----------
-let S = { tab: 'utente', meds: INICIAL.slice(), open: [], filter: 'todas', medFilter: null, query: '', toast: null, toastUndo: false, history: [], kept: [], novo: null, modal: null, emitida: null };
+let S = { tab: 'utente', meds: INICIAL.slice(), over: {}, edit: null, editErr: false, open: [], filter: 'todas', medFilter: null, query: '', toast: null, toastUndo: false, history: [], kept: [], novo: null, modal: null, emitida: null };
+const medOf = id => Object.assign({}, C[id], S.over[id] || {});
 let timer;
 function set(patch) { S = Object.assign({}, S, patch); render(); }
 function flash(patch, msg, undoable) {
@@ -161,13 +169,23 @@ function flash(patch, msg, undoable) {
   if (!undoable) timer = setTimeout(() => set({ toast: null }), 5000);
 }
 function setMeds(next, msg, extra) {
-  flash(Object.assign({ history: S.history.concat([{ meds: S.meds, kept: S.kept }]), meds: next, novo: null, emitida: null }, extra || {}), msg, true);
+  flash(Object.assign({ history: S.history.concat([{ meds: S.meds, kept: S.kept, over: S.over }]), meds: next, novo: null, emitida: null, edit: null, editErr: false }, extra || {}), msg, true);
   if (extra && extra.novo) setTimeout(() => { if (S.novo === extra.novo) S.novo = null; }, 2600);
 }
 function undo() {
   if (!S.history.length) return;
   const last = S.history[S.history.length - 1];
-  flash({ meds: last.meds, kept: last.kept, history: S.history.slice(0, -1), novo: null, emitida: null }, 'Última alteração anulada', S.history.length > 1);
+  flash({ meds: last.meds, kept: last.kept, over: last.over, history: S.history.slice(0, -1), novo: null, emitida: null, edit: null }, 'Última alteração anulada', S.history.length > 1);
+}
+
+function guardarEdicao(m) {
+  const dose = document.getElementById('ed-dose').value;
+  const pos = document.getElementById('ed-pos').value.trim();
+  if (!pos) { set({ editErr: true }); const el = document.getElementById('ed-pos'); if (el) el.focus(); return; }
+  S.draft = null;
+  if (dose === m.dose && pos === m.pos) { set({ edit: null, editErr: false }); return; }
+  const over = Object.assign({}, S.over, { [m.id]: { dose, pos } });
+  setMeds(S.meds, m.nome + ': ' + (dose !== m.dose ? 'dose alterada para ' + dose : 'posologia alterada'), { over, novo: m.id });
 }
 
 // ---------- Utilitários ----------
@@ -192,7 +210,7 @@ function interacoes(meds) {
 
 // ---------- Cálculo ----------
 function compute() {
-  const meds = S.meds.map(id => C[id]);
+  const meds = S.meds.map(medOf);
   const present = k => meds.some(m => has(m, k));
   const removeKey = k => setMeds(S.meds.filter(id => !has(C[id], k)), names(meds.filter(m => has(m, k))) + ' retirado da receita');
   const removeId = id => setMeds(S.meds.filter(x => x !== id), C[id].nome + ' retirado da receita');
@@ -238,12 +256,12 @@ function barraEstado(d) {
     if (d.cL) avisos.push(plural(d.cL, 'ligeira', 'ligeiras'));
     txt = `<strong>Pronta a emitir.</strong>${avisos.length ? ` <span>Interações a vigiar: ${avisos.join(' e ')}.</span>` : ''}`;
   }
-  const alterada = S.meds.join() !== INICIAL.join() || S.kept.length;
+  const alterada = S.meds.join() !== INICIAL.join() || S.kept.length || Object.keys(S.over).length;
   return `<div role="status" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border:1px solid;border-radius:10px;padding:10px 12px 10px 16px;margin-bottom:20px;${cls}">
 ${svg(icon, 20, 2)}<div style="flex:1 1 280px">${txt}</div>
 <div style="display:flex;flex-wrap:wrap;gap:8px">
 ${S.history.length ? `<button class="btn2 btn-sm" ${on(undo)}>${svg(ICON.UNDO)} Anular última alteração</button>` : ''}
-${alterada ? `<button class="btn2 btn-sm" ${on(() => setMeds(INICIAL.slice(), 'Receita original reposta', { kept: [], open: [] }))}>Repor receita original</button>` : ''}
+${alterada ? `<button class="btn2 btn-sm" ${on(() => setMeds(INICIAL.slice(), 'Receita original reposta', { kept: [], open: [], over: {} }))}>Repor receita original</button>` : ''}
 ${S.emitida ? '' : `<button class="btn" ${on(() => (pend ? set({ modal: 'emitir' }) : set({ emitida: hora(), toast: 'Receita emitida com sucesso', toastUndo: false })))}>Emitir receita</button>`}
 </div></div>`;
 }
@@ -268,15 +286,24 @@ function viewUtente(d) {
     if (worst) alerts += `<button class="pill ${worst}" ${on(() => set({ tab: 'inter', medFilter: m.id, filter: 'todas', open: mine.length === 1 ? [mine[0].id] : [] }))} aria-label="Ver ${plural(mine.length, 'interação', 'interações')} de ${esc(m.nome)}">${svg(ICON[worst])}${SEV[worst].label}${mine.length > 1 ? ` <span style="font-weight:500">+${mine.length - 1}</span>` : ''}</button>`;
     if (isDup || isNec) alerts += `<button class="pill ${isDup ? 'D' : 'N'}" ${on(() => set({ tab: 'dup' }))}>${isDup ? svg(ICON.D) + 'Duplicado' : 'Rever necessidade'}</button>`;
     if (!alerts) alerts = '<span style="color:#1E5B2B;font-size:13px;font-weight:600">Sem alertas</span>';
-    return `<tr class="${S.novo === m.id ? 'novo' : ''}"><td><div style="font-weight:600">${esc(m.nome)} ${esc(m.dose)}</div><div class="muted small">${esc(m.sub)}</div></td><td style="color:#2B3C43">${esc(m.pos)}</td><td><div style="display:flex;flex-wrap:wrap;gap:6px">${alerts}</div></td></tr>`;
+    if (S.edit === m.id) {
+      const dr = S.draft || { dose: m.dose, pos: m.pos };
+      const doses = Array.from(new Set((DOSES[m.id] || []).concat(m.dose)));
+      return `<tr style="background:#F1F6F7"><td><div style="font-weight:600;margin-bottom:6px">${esc(m.nome)}</div><label for="ed-dose" class="small muted" style="display:block;margin-bottom:2px">Dose</label><select id="ed-dose" style="font:inherit;padding:6px 8px;border:1px solid #8FA5AC;border-radius:8px;min-height:38px;background:#fff">${doses.map(x => `<option${x === dr.dose ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></td>
+<td><label for="ed-pos" class="small muted" style="display:block;margin-bottom:2px;margin-top:30px">Posologia</label><input id="ed-pos" type="text" value="${esc(dr.pos)}" aria-invalid="${S.editErr}" aria-describedby="ed-err" style="width:100%;font:inherit;padding:6px 10px;border:1px solid ${S.editErr ? '#A11B1B' : '#8FA5AC'};border-radius:8px;min-height:38px">${S.editErr ? '<p id="ed-err" style="margin:4px 0 0;color:#A11B1B;font-size:13px">Indique a posologia.</p>' : ''}</td>
+<td colspan="2"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:30px"><button id="ed-save" class="btn btn-sm" ${on(() => guardarEdicao(m))}>Guardar</button><button class="btn2 btn-sm" ${on(() => { S.draft = null; set({ edit: null, editErr: false }); })}>Cancelar</button></div></td></tr>`;
+    }
+    const acoes = `<div style="display:flex;gap:6px;white-space:nowrap"><button class="btn2 btn-sm" ${on(() => { S.draft = { dose: m.dose, pos: m.pos }; S.focusEdit = true; set({ edit: m.id, editErr: false }); })} aria-label="Alterar dose ou posologia de ${esc(m.nome)}">Alterar</button>${btnRetirar(() => d.removeId(m.id), m.nome, true)}</div>`;
+    return `<tr class="${S.novo === m.id ? 'novo' : ''}"><td><div style="font-weight:600">${esc(m.nome)} ${esc(m.dose)}</div><div class="muted small">${esc(m.sub)}${S.over[m.id] ? ' · <span style="color:#1F4F5A;font-weight:600">alterado</span>' : ''}</div></td><td style="color:#2B3C43">${esc(m.pos)}</td><td><div style="display:flex;flex-wrap:wrap;gap:6px">${alerts}</div></td><td>${acoes}</td></tr>`;
   }).join('');
-  return `<div class="row">
-<section class="card main-col"><div style="padding:16px 20px;border-bottom:1px solid #E3EAEC;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Medicamentos receitados</h2><span class="muted small">${plural(d.meds.length, 'medicamento', 'medicamentos')} · Receita n.º 2026/48113</span></div>
-<div style="overflow-x:auto"><table><thead><tr><th>Medicamento</th><th>Posologia</th><th>Alertas</th></tr></thead><tbody>${rows}</tbody></table></div></section>
-<aside class="side-col" style="display:flex;flex-direction:column;gap:16px">
-<section class="card" style="padding:16px 20px"><h2 style="margin-bottom:12px">Dados clínicos</h2>${dadosClinicos(false)}</section>
-<section class="card" style="padding:16px 20px"><h2 style="margin-bottom:12px">Problemas ativos</h2><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px"><li>Fibrilhação auricular (hipocoagulada)</li><li>Dislipidemia</li><li>Osteoartrose dos joelhos</li><li>Pneumonia adquirida na comunidade (em tratamento)</li></ul></section>
-</aside></div>`;
+  return `<div style="display:flex;flex-direction:column;gap:20px">
+<section class="card" style="min-width:0"><div style="padding:16px 20px;border-bottom:1px solid #E3EAEC;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Medicamentos receitados</h2><span class="muted small">${plural(d.meds.length, 'medicamento', 'medicamentos')} · Receita n.º 2026/48113</span></div>
+<div style="overflow-x:auto"><table style="min-width:820px"><thead><tr><th>Medicamento</th><th>Posologia</th><th>Alertas</th><th>Ações</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div style="border-top:1px solid #E3EAEC;padding:4px 20px 20px"><div style="max-width:520px">${pesquisa(d)}</div></div></section>
+<div class="row">
+<section class="card" style="padding:16px 20px;flex:1 1 320px;min-width:0"><h2 style="margin-bottom:12px">Dados clínicos</h2>${dadosClinicos(false)}</section>
+<section class="card" style="padding:16px 20px;flex:1 1 320px;min-width:0"><h2 style="margin-bottom:12px">Problemas ativos</h2><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px"><li>Fibrilhação auricular (hipocoagulada)</li><li>Dislipidemia</li><li>Osteoartrose dos joelhos</li><li>Pneumonia adquirida na comunidade (em tratamento)</li></ul></section>
+</div></div>`;
 }
 
 function previewPesquisa(m, meds) {
@@ -294,11 +321,7 @@ function previewPesquisa(m, meds) {
   return { bloqueado: false, grave: novas.length && novas[0].sev === 'G', html };
 }
 
-function viewInter(d) {
-  const list = d.meds.map(m => {
-    const f = d.medFilter === m.id;
-    return `<li class="${S.novo === m.id ? 'novo' : ''}" style="display:flex;align-items:center;gap:8px;padding:2px 8px;border-radius:8px;background:${f ? '#E6F1F3' : 'transparent'}"><button ${on(() => set({ medFilter: f ? null : m.id }))} aria-pressed="${f}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 0;color:#13232A"><span style="font-weight:600;display:block">${esc(m.nome)}</span><span class="muted small">${esc(m.dose)}</span></button>${btnRetirar(() => d.removeId(m.id), m.nome, true)}</li>`;
-  }).join('');
+function pesquisa(d) {
   const qRaw = S.query.trim(), q = norm(qRaw);
   const results = q ? Object.values(C).filter(m => !S.meds.includes(m.id) && norm(m.nome + ' ' + m.sub + ' ' + m.subst + ' ' + (CLASSE_NOME[m.classe] || '')).includes(q)) : [];
   const jaNaReceita = q ? d.meds.filter(m => norm(m.nome + ' ' + m.subst).includes(q)) : [];
@@ -317,6 +340,15 @@ function viewInter(d) {
     res = `<div class="small" style="margin:8px 0 0;color:#2B3C43"><p style="margin:0 0 4px"><strong>Nenhum medicamento encontrado para “${esc(qRaw)}”.</strong></p><p style="margin:0">Confirme a ortografia ou pesquise pela substância ativa ou pela classe (ex.: “paracetamol”, “estatina”, “antibiótico”).</p></div>`;
   } else res = '<p class="muted small" style="margin:8px 0 0">Pesquise por nome, substância ou classe. Ex.: naproxeno, antibiótico, amoxicilina.</p>';
 
+  return `<label for="pesq" style="display:block;margin:16px 0 6px;font-weight:600;font-size:14px">Adicionar medicamento</label>
+<div style="position:relative"><span style="position:absolute;left:13px;top:13px;color:#3F535B">${svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>', 16, 2)}</span><input id="pesq" type="search" value="${esc(S.query)}" placeholder="Nome, substância ou classe" autocomplete="off" style="width:100%;padding:10px 12px 10px 36px;border:1px solid #8FA5AC;border-radius:999px;font:inherit;min-height:44px;color:#13232A"></div>${res}`;
+}
+
+function viewInter(d) {
+  const list = d.meds.map(m => {
+    const f = d.medFilter === m.id;
+    return `<li class="${S.novo === m.id ? 'novo' : ''}" style="display:flex;align-items:center;gap:8px;padding:2px 8px;border-radius:8px;background:${f ? '#E6F1F3' : 'transparent'}"><button ${on(() => set({ medFilter: f ? null : m.id }))} aria-pressed="${f}" style="flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 0;color:#13232A"><span style="font-weight:600;display:block">${esc(m.nome)}</span><span class="muted small">${esc(m.dose)}</span></button>${btnRetirar(() => d.removeId(m.id), m.nome, true)}</li>`;
+  }).join('');
   const scope = d.inter.filter(i => !d.medFilter || i.ids.includes(d.medFilter));
   const chip = (id, label) => {
     const act = S.filter === id;
@@ -344,8 +376,7 @@ function viewInter(d) {
 <aside class="side-col" style="display:flex;flex-direction:column;gap:16px">
 <section class="card" style="padding:16px"><h2 style="margin-bottom:4px">Receita atual</h2><p class="muted small" style="margin:0 0 12px">Clique num medicamento para ver só as suas interações.</p>
 <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px">${list}</ul>
-<label for="pesq" style="display:block;margin:16px 0 6px;font-weight:600;font-size:14px">Adicionar medicamento</label>
-<div style="position:relative"><span style="position:absolute;left:13px;top:13px;color:#3F535B">${svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>', 16, 2)}</span><input id="pesq" type="search" value="${esc(S.query)}" placeholder="Nome, substância ou classe" autocomplete="off" style="width:100%;padding:10px 12px 10px 36px;border:1px solid #8FA5AC;border-radius:999px;font:inherit;min-height:44px;color:#13232A"></div>${res}</section>
+${pesquisa(d)}</section>
 <section class="card" style="padding:16px"><h2 style="margin-bottom:10px">Dados clínicos</h2>${dadosClinicos(true)}</section>
 </aside>
 <section class="main-col" style="display:flex;flex-direction:column;gap:12px">
@@ -404,7 +435,8 @@ function modalAjuda() {
 function render() {
   H = [];
   const d = compute();
-  const searchFocused = document.activeElement && document.activeElement.id === 'pesq';
+  const prevId = (document.activeElement && document.activeElement.id) || '';
+  const searchFocused = prevId === 'pesq';
   const caret = searchFocused ? document.activeElement.selectionStart : null;
   const tab = (id, label, n, hot) => `<button class="tab${S.tab === id ? ' on' : ''}" ${on(() => set({ tab: id }))} aria-current="${S.tab === id ? 'page' : 'false'}">${label}${n ? `<span class="count${hot ? ' hot' : ''}">${n}</span>` : ''}</button>`;
   const sumPill = (cls, icon, txt, go) => `<button class="pill ${cls}" style="padding:4px 12px;font-size:14px" ${on(go)}>${icon ? svg(icon, 15) : ''}${txt}</button>`;
@@ -423,6 +455,7 @@ function render() {
 ${S.toast ? `<div class="toast" role="status"><span>${esc(S.toast)}</span>${S.toastUndo && S.history.length ? `<button ${on(undo)} style="background:none;border:1px solid #6E8D96;color:#BFE3EA;border-radius:8px;padding:6px 12px;font-weight:600;min-height:36px">Anular</button>` : ''}<button ${on(() => { clearTimeout(timer); set({ toast: null }); })} aria-label="Fechar aviso" style="background:none;border:0;color:#BFE3EA;font-size:18px;padding:4px 8px;min-height:36px">✕</button></div>` : ''}
 ${S.modal === 'emitir' ? modalEmitir(d) : S.modal === 'ajuda' ? modalAjuda() : ''}`;
   if (S.modal) { const f = document.querySelector('[data-autofocus]'); if (f) f.focus(); }
+  else if (S.edit && (/^ed-/.test(prevId) || S.focusEdit)) { const el = document.getElementById(/^ed-/.test(prevId) ? prevId : 'ed-dose'); S.focusEdit = false; if (el) el.focus(); }
   else if (searchFocused) { const el = document.getElementById('pesq'); if (el) { el.focus(); el.setSelectionRange(caret, caret); } }
 }
 
@@ -432,8 +465,19 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
   if (b && !b.disabled) H[+b.dataset.h]();
 });
-app.addEventListener('input', e => { if (e.target.id === 'pesq') set({ query: e.target.value }); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal) set({ modal: null }); });
+app.addEventListener('input', e => {
+  if (e.target.id === 'pesq') set({ query: e.target.value });
+  else if (e.target.id === 'ed-pos' && S.draft) S.draft.pos = e.target.value;
+});
+app.addEventListener('change', e => { if (e.target.id === 'ed-dose' && S.draft) S.draft.dose = e.target.value; });
+app.addEventListener('keydown', e => {
+  if (e.target.id === 'ed-pos' && e.key === 'Enter') { e.preventDefault(); document.getElementById('ed-save').click(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (S.modal) set({ modal: null });
+  else if (S.edit) { S.draft = null; set({ edit: null, editErr: false }); }
+});
 render();
 </script>
 </body>
